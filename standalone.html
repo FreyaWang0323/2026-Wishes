@@ -24,18 +24,24 @@
     <!-- Import Map for Modules via CDN -->
     <script type="importmap">
     {
-      "imports": {
-        "react": "https://esm.sh/react@18.2.0",
-        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
-        "@react-three/fiber": "https://esm.sh/@react-three/fiber@8.15.12",
-        "@react-three/drei": "https://esm.sh/@react-three/drei@9.96.1",
-        "three": "https://esm.sh/three@0.160.0",
-        "postprocessing": "https://esm.sh/postprocessing@6.33.4?deps=three@0.160.0",
-       "@react-three/postprocessing": "https://esm.sh/@react-three/postprocessing@2.16.0?deps=postprocessing@6.33.4,three@0.160.0"
-        "@mediapipe/tasks-vision": "https://esm.sh/@mediapipe/tasks-vision@0.10.9",
-        "lucide-react": "https://esm.sh/lucide-react@0.309.0"
-      }
+    "imports": {
+    "react": "https://esm.sh/react@18.2.0",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+
+    "three": "https://esm.sh/three@0.160.0",
+    "postprocessing": "https://esm.sh/postprocessing@6.33.4?deps=three@0.160.0",
+
+    "@react-three/fiber": "https://esm.sh/@react-three/fiber@8.15.12?deps=three@0.160.0,react@18.2.0",
+    "@react-three/drei": "https://esm.sh/@react-three/drei@9.96.1?deps=three@0.160.0,@react-three/fiber@8.15.12,react@18.2.0",
+    "@react-three/postprocessing": "https://esm.sh/@react-three/postprocessing@2.16.0?deps=three@0.160.0,postprocessing@6.33.4,@react-three/fiber@8.15.12,react@18.2.0",
+
+    "@mediapipe/tasks-vision": "https://esm.sh/@mediapipe/tasks-vision@0.10.9",
+    "lucide-react": "https://esm.sh/lucide-react@0.309.0"
     }
+    }
+  </script>
+
+
     </script>
     <!-- Babel for in-browser JSX/TS compilation -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -47,23 +53,20 @@
       import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
       import { createRoot } from 'react-dom/client';
       import { Canvas, useFrame } from '@react-three/fiber';
-      import { EffectComposer, Bloom } from '@react-three/postprocessing';
-      import { EffectComposer } from 'https://esm.sh/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
-      import { RenderPass } from 'https://esm.sh/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
-      import { UnrealBloomPass } from 'https://esm.sh/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+      import { EffectComposer, Bloom } from '@react-three/postprocessing'; 
       import * as THREE from 'three';
       import { HandLandmarker, FilesetResolver, DrawingUtils } from '@mediapipe/tasks-vision';
       import { Settings, Music, HelpCircle, X, Volume2, VolumeX, Edit3, Sparkles, Zap, Layers, Palette, Video, ChevronDown, Camera, ChevronLeft, ChevronRight } from 'lucide-react';
 
       // --- TYPES ---
       
-      enum AppMode {
-        IDLE = 'IDLE',
-        COUNTDOWN = 'COUNTDOWN',
-        FIREWORKS = 'FIREWORKS',
-        TEXT = 'TEXT',
-        CAKE = 'CAKE'
-      }
+      const AppMode = Object.freeze({IDLE: 'IDLE',
+      COUNTDOWN: 'COUNTDOWN',
+      FIREWORKS: 'FIREWORKS',
+      TEXT: 'TEXT',
+      CAKE: 'CAKE'
+      });
+
 
       const DEFAULT_CONFIG = {
         text: "HAPPY NEW YEAR!",
@@ -586,19 +589,34 @@
                        colAttr.setXYZ(i, 0.97 + noise, 0.91 + noise, 0.81); 
                    }
               } else if ((mode === AppMode.COUNTDOWN || mode === AppMode.TEXT) && i < targets.length) {
+                  // Enhanced Brightness for Neon Text
+                  const boost = 4.0; 
                   const variation = Math.sin(i * 0.1) * 0.1;
-                  const shimmer = Math.sin(state.clock.elapsedTime * 4 + i * 0.5) * 0.2;
-                  const r = THREE.MathUtils.clamp(primaryCol.r + variation + shimmer * 0.1, 0, 1);
-                  const g = THREE.MathUtils.clamp(primaryCol.g + variation + shimmer * 0.1, 0, 1);
-                  const b = THREE.MathUtils.clamp(primaryCol.b + variation + shimmer * 0.1, 0, 1);
-                  colAttr.setXYZ(i, r * brightness, g * brightness, b * brightness);
+                  const shimmer = Math.sin(state.clock.elapsedTime * 5 + i * 0.5);
+                  
+                  let r = primaryCol.r + variation;
+                  let g = primaryCol.g + variation;
+                  let b = primaryCol.b + variation;
+
+                  // Add white specular highlights
+                  if(shimmer > 0.8) {
+                    r += 0.5; g += 0.5; b += 0.5;
+                  }
+
+                  const finalBright = brightness * boost;
+                  colAttr.setXYZ(i, r * finalBright, g * finalBright, b * finalBright);
+                  
+                  // Pulse size slightly
+                  const pulse = 1 + 0.2 * Math.sin(time * 4);
+                  sizeAttr.setX(i, s * pulse * 1.2); 
+                  
               } else if (mode === AppMode.IDLE) {
                    colAttr.setXYZ(i, 0, 0, 0); 
               } else {
                   const baseColor = new THREE.Color(config.colors[i % config.colors.length]);
                   colAttr.setXYZ(i, baseColor.r, baseColor.g, baseColor.b);
+                  sizeAttr.setX(i, s);
               }
-              sizeAttr.setX(i, s);
             }
           }
 

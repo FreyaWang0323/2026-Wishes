@@ -214,11 +214,10 @@ function getCakePoints(density: number): THREE.Vector3[] {
   
   // Arc arrangement (semi-circle) or Ring
   const arcStart = -Math.PI / 2;
-  const arcEnd = Math.PI * 1.5; 
   
-  // Particles per candle
-  const pPerCandle = 150; 
-  const pPerFlame = 80;
+  // Particles per candle - Increased for better visibility
+  const pPerCandle = 300; 
+  const pPerFlame = 150;
 
   for(let c=0; c<candleCount; c++) {
       // Distribute candles in a ring on top layer (r=7.5) -> place at r=4.5
@@ -567,9 +566,6 @@ const SceneController: React.FC<SceneControllerProps> = ({ mode, setMode, config
              tx = rtx; tz = rtz;
 
              // 2. Identify Particle Type by Heuristics
-             // Top Layer Y ~ 6.75 (from generation)
-             // Candle base ~ 6.75
-             // Flame base ~ 10.25
              const isFlame = targets[i].y > 10.0;
              const isCandle = !isFlame && targets[i].y > 6.8;
              const isCream = !isCandle && !isFlame && (Math.abs(targets[i].y - (-1.25)) < 0.8 || Math.abs(targets[i].y - 3.25) < 0.8 || Math.abs(targets[i].y - 6.75) < 0.8);
@@ -586,7 +582,7 @@ const SceneController: React.FC<SceneControllerProps> = ({ mode, setMode, config
                  }
              } else if (isCandle) {
                  if (cakeTime < 1.5) s = 0;
-                 else s = 0.3 * Math.min(1, (cakeTime - 1.5)*2);
+                 else s = 0.4 * Math.min(1, (cakeTime - 1.5)*2); // Slightly bigger candles
              } else if (isCream) {
                  if (cakeTime < 1.2) s = 0;
                  else s = (0.4 + Math.sin(time * 3 + i)*0.1) * Math.min(1, (cakeTime - 1.2)*2);
@@ -614,12 +610,18 @@ const SceneController: React.FC<SceneControllerProps> = ({ mode, setMode, config
              const isCream = !isCandle && !isFlame && (Math.abs(targetY - (-1.25)) < 0.8 || Math.abs(targetY - 3.25) < 0.8 || Math.abs(targetY - 6.75) < 0.8);
 
              if (isFlame) {
-                 // Fire Gradient: Red base -> Yellow tip
+                 // Fire Gradient: White Core -> Yellow -> Red tip
+                 // Overdrive color for bloom (values > 1)
                  const t = Math.random();
-                 colAttr.setXYZ(i, 1.0, t * 0.8, 0.0);
+                 colAttr.setXYZ(i, 3.0, 1.0 + t * 2.0, t * 0.5); 
              } else if (isCandle) {
-                 // Wax: Red/Pinkish
-                 colAttr.setXYZ(i, 0.9, 0.1, 0.2);
+                 // Striped Pattern for high visibility
+                 const stripe = Math.sin(targetY * 10.0 + i) > 0;
+                 if (stripe) {
+                     colAttr.setXYZ(i, 2.0, 0.2, 0.5); // Neon Red/Pink
+                 } else {
+                     colAttr.setXYZ(i, 1.5, 1.5, 1.5); // Bright White
+                 }
              } else if (isCream) {
                  // Warm White (High Bloom)
                  colAttr.setXYZ(i, 1.5, 1.4, 1.3);
